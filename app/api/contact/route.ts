@@ -13,7 +13,15 @@ const transporter = nodemailer.createTransport({
   },
 });
 
+const REQUIRED_ENV = ["SMTP_HOST", "SMTP_USER", "SMTP_PASS", "SMTP_TO"] as const;
+
 export async function POST(req: Request) {
+  const missing = REQUIRED_ENV.filter((key) => !process.env[key]);
+  if (missing.length > 0) {
+    console.error(`Contact form is not configured. Missing: ${missing.join(", ")}`);
+    return NextResponse.json({ error: "Failed to send email" }, { status: 500 });
+  }
+
   const body = await req.json();
   const { name, company, email, phone, service, budget, timeline, description } = body;
 

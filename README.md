@@ -1,37 +1,84 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Gawa Solutions — Portfolio Site
 
-## Getting Started
+Marketing and lead-generation site for Gawa Solutions. Two pages: a landing page (`/`)
+and a project-inquiry form (`/contact`).
 
-First, run the development server:
+**Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS v4 · pnpm
+
+## Local development
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
+cp .env.example .env.local   # fill in the SMTP values
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Command | Purpose |
+|---|---|
+| `pnpm dev` | Dev server |
+| `pnpm build` | Production build |
+| `pnpm start` | Serve the production build |
+| `pnpm lint` | ESLint |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Environment variables
 
-## Learn More
+All are set in Vercel under **Settings → Environment Variables** (Production +
+Preview), and locally in `.env.local`. See `.env.example`.
 
-To learn more about Next.js, take a look at the following resources:
+| Variable | Required | Notes |
+|---|---|---|
+| `SMTP_HOST` | yes | e.g. `smtp.gmail.com` |
+| `SMTP_PORT` | no | Defaults to `587` (STARTTLS) |
+| `SMTP_USER` | yes | Also used as the `From` address |
+| `SMTP_PASS` | yes | Gmail requires an App Password |
+| `SMTP_TO` | yes | Where new inquiries are delivered |
+| `NEXT_PUBLIC_SITE_URL` | no | Only to override the auto-detected host |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Without the required SMTP values, `/api/contact` returns a 500 and logs which
+variables are missing — the rest of the site still renders.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Deploying to Vercel
 
-## Deploy on Vercel
+1. **New Project → import** `Gawa-Developers/gawa-developer-portfolio`.
+2. Framework preset **Next.js**; build command, output dir, and install command
+   are all auto-detected from `pnpm-lock.yaml`. Leave them alone.
+3. Add the environment variables above before the first deploy, so the contact
+   form works on day one.
+4. Deploy. `main` becomes the production branch; every other branch gets a
+   preview URL.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Site URL and metadata
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-# gawa-developer-portfolio
+`app/layout.tsx` derives `siteUrl` at build time:
+
+1. `NEXT_PUBLIC_SITE_URL`, if set
+2. otherwise `https://$VERCEL_PROJECT_PRODUCTION_URL` (Vercel provides this)
+3. otherwise `http://localhost:3000`
+
+This drives `metadataBase`, the canonical URL, OpenGraph tags, and the
+`ProfessionalService` JSON-LD. Because Vercel repoints
+`VERCEL_PROJECT_PRODUCTION_URL` at your custom domain once one is attached,
+**no code change is needed when the domain goes live** — just redeploy.
+
+### Attaching a custom domain
+
+In Vercel: **Settings → Domains → Add**. Then, in Namecheap under
+**Advanced DNS → Host Records**:
+
+| Host | Type | Value |
+|---|---|---|
+| `@` | A Record | `76.76.21.21` |
+| `www` | CNAME | `cname.vercel-dns.com` |
+
+Delete Namecheap's default parking records (`CNAME www` and the `URL Redirect @`)
+first, or they'll conflict. Vercel issues the TLS certificate automatically once
+the records resolve. Redeploy afterwards so the metadata picks up the new host.
+
+### Social preview image
+
+The OG/Twitter card is generated at request time by `app/opengraph-image.tsx`
+(1200×630) rather than served as a static file, so it always matches the current
+brand. It fetches EB Garamond from Google Fonts and falls back to a system sans
+if that fetch fails.

@@ -17,7 +17,13 @@ const inter = Inter({
   display: "swap",
 });
 
-const siteUrl = "https://gawadeveloper.com";
+// Resolves to the custom domain once one is attached in Vercel; falls back to the
+// project's *.vercel.app hostname before then, and to localhost during dev.
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : "http://localhost:3000");
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -52,14 +58,6 @@ export const metadata: Metadata = {
     title: "Gawa Solutions — Build Better Software. Grow Faster.",
     description:
       "Custom web apps, SaaS platforms, and business automation solutions that help companies streamline operations and grow with confidence.",
-    images: [
-      {
-        url: "/og-image.png",
-        width: 1200,
-        height: 630,
-        alt: "Gawa Solutions — Modern Software Development Agency",
-      },
-    ],
     locale: "en_US",
   },
   twitter: {
@@ -67,7 +65,6 @@ export const metadata: Metadata = {
     title: "Gawa Solutions — Build Better Software. Grow Faster.",
     description:
       "Custom web apps, SaaS platforms, and business automation solutions for startups and enterprises.",
-    images: ["/og-image.png"],
     creator: "@gawasolutions",
   },
   robots: {
